@@ -1,55 +1,51 @@
-const express = require("express");
+const express = require('express');
 const pool = require('./db');
 
 const app = express();
 const PORT = 3003;
-const cors = require('cors');
-
+const cors = require('cors'); 
 
 app.use(cors());
 app.use(express.json());
 
+// CREATE - Register a new student
+app.post('/api/students', async (req, res) => {
+    const { name, email, studentId, course, mealPlan } = req.body;
 
-app.post('/api/students', async (req,res)=>{
-    const {name, email, studentId, course, mealPlan} = req.body;
-
-    if(!name || !email || !studentId || !course || !mealPlan){
+    if (!name || !email || !studentId || !course || !mealPlan) {
         return res.status(400).json({
-            error: "All the feilds are required"
+            error: "All the fields are required!"
         });
     }
 
     try {
         const result = await pool.query(
             `INSERT INTO students (name, email, student_id, course, meal_plan)
-            VALUES ($1,$2,$3,$4,$5)
-            RETURNING *;`,
-            [name, email, studentId, course, mealPlan] 
+             VALUES ($1, $2, $3, $4, $5)
+             RETURNING *;`,
+            [name, email, studentId, course, mealPlan]
         );
+
         res.status(201).json({
             message: "Student registered successfully",
             student: result.rows[0]
-        })
+        });
     } catch (error) {
-        if(error.code === '23505'){
-            return res.status(401).json({
+        if (error.code === '23505') {
+            return res.status(409).json({
                 error: "Email or StudentId already exists"
             });
         }
-        res.status(500).json({error:error.message})
+        res.status(500).json({ error: error.message });
     }
-
-    res.status(201).json({
-        message:"Student registered succesfully!",
-        student: newStudent
-    });
-
 });
 
-
+// READ ALL - Get all students info/list
 app.get('/api/students', async (req, res) => {
     try {
-        const result = await pool.query('SELECT * FROM students ORDER BY id;');
+        const result = await pool.query(
+            'SELECT * FROM students ORDER BY id ASC;'
+        );
         res.status(200).json({
             count: result.rows.length,
             students: result.rows
@@ -59,62 +55,61 @@ app.get('/api/students', async (req, res) => {
     }
 });
 
-
-app.get('/api/students/:studentId', async (req, res) => {
-    const { studentId } = req.params;
-    try {
-        const result = await pool.query('SELECT * FROM students WHERE studentId = $1;', [id]);
-        if (result.rows.length === 0) {
-            return res.status(404).json({ error: "Student not found" });
-        }
-        res.status(200).json({ student: result.rows[0] });
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-});
-
-
+// UPDATE - Update student info using studentId (students.student_id)
 app.put('/api/students/:studentId', async (req, res) => {
-    const { studentId: urlStudentId } = req.params;
-    const { name, email, studentId, course, mealPlan } = req.body;
-
-    if (!name || !email || !studentId || !course || !mealPlan) {
-        return res.status(400).json({ error: "All fields are required" });
-    }
+    const { studentId } = req.params;
+    const { name, email, course, mealPlan } = req.body;
 
     try {
         const result = await pool.query(
             `UPDATE students
-             SET name = $1, email = $2, student_id = $3, course = $4, meal_plan = $5
-             WHERE studentId = $6
+             SET name = COALESCE($1, name),
+                 email = COALESCE($2, email),
+                 course = COALESCE($3, course),
+                 meal_plan = COALESCE($4, meal_plan)
+             WHERE student_id = $5
              RETURNING *;`,
-            [name, email, studentId, course, mealPlan, id]
+            [name, email, course, mealPlan, studentId]
         );
+
         if (result.rows.length === 0) {
-            return res.status(404).json({ error: "Student not found" });
+            return res.status(404).json({
+                error: `Student with studentId '${studentId}' not found.`
+            });
         }
+
         res.status(200).json({
             message: "Student updated successfully",
             student: result.rows[0]
         });
     } catch (error) {
         if (error.code === '23505') {
-            return res.status(409).json({ error: "Email or StudentId already exists" });
+            return res.status(409).json({
+                error: "Email already belongs to another student."
+            });
         }
         res.status(500).json({ error: error.message });
     }
 });
 
+// DELETE - Delete student using studentId (students.student_id)
 app.delete('/api/students/:studentId', async (req, res) => {
     const { studentId } = req.params;
+
     try {
         const result = await pool.query(
-            'DELETE FROM students WHERE studentId = $1 RETURNING *;',
-            [id]
+            `DELETE FROM students
+             WHERE student_id = $1
+             RETURNING *;`,
+            [studentId]
         );
+
         if (result.rows.length === 0) {
-            return res.status(404).json({ error: "Student not found" });
+            return res.status(404).json({
+                error: `Student with studentId '${studentId}' not found.`
+            });
         }
+
         res.status(200).json({
             message: "Student deleted successfully",
             student: result.rows[0]
@@ -124,6 +119,6 @@ app.delete('/api/students/:studentId', async (req, res) => {
     }
 });
 
-app.listen(PORT,()=>{
+app.listen(PORT, () => {
     console.log(`server is running on http://localhost:${PORT}`);
-})
+});

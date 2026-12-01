@@ -75,7 +75,7 @@ app.get('/api/students/:studentId', async (req, res) => {
 
 
 app.put('/api/students/:studentId', async (req, res) => {
-    const { studentId } = req.params;
+    const { studentId: urlStudentId } = req.params;
     const { name, email, studentId, course, mealPlan } = req.body;
 
     if (!name || !email || !studentId || !course || !mealPlan) {

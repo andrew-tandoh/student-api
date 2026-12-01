@@ -60,10 +60,10 @@ app.get('/api/students', async (req, res) => {
 });
 
 
-app.get('/api/students/:id', async (req, res) => {
+app.get('/api/students/:studentId', async (req, res) => {
     const { studentId } = req.params;
     try {
-        const result = await pool.query('SELECT * FROM students WHERE id = $1;', [id]);
+        const result = await pool.query('SELECT * FROM students WHERE studentId = $1;', [id]);
         if (result.rows.length === 0) {
             return res.status(404).json({ error: "Student not found" });
         }
@@ -74,8 +74,8 @@ app.get('/api/students/:id', async (req, res) => {
 });
 
 
-app.put('/api/students/:id', async (req, res) => {
-    const { id } = req.params;
+app.put('/api/students/:studentId', async (req, res) => {
+    const { studentId } = req.params;
     const { name, email, studentId, course, mealPlan } = req.body;
 
     if (!name || !email || !studentId || !course || !mealPlan) {
@@ -86,7 +86,7 @@ app.put('/api/students/:id', async (req, res) => {
         const result = await pool.query(
             `UPDATE students
              SET name = $1, email = $2, student_id = $3, course = $4, meal_plan = $5
-             WHERE id = $6
+             WHERE studentId = $6
              RETURNING *;`,
             [name, email, studentId, course, mealPlan, id]
         );
@@ -105,11 +105,11 @@ app.put('/api/students/:id', async (req, res) => {
     }
 });
 
-app.delete('/api/students/:id', async (req, res) => {
-    const { id } = req.params;
+app.delete('/api/students/:studentId', async (req, res) => {
+    const { studentId } = req.params;
     try {
         const result = await pool.query(
-            'DELETE FROM students WHERE id = $1 RETURNING *;',
+            'DELETE FROM students WHERE studentId = $1 RETURNING *;',
             [id]
         );
         if (result.rows.length === 0) {
